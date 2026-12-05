@@ -34,8 +34,8 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.lemonsqueezy.com https://assets.lemonsqueezy.com https://static.cloudflareinsights.com https://accounts.google.com/gsi/client https://connect.facebook.net",
-      "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com",
+      "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+      "font-src 'self'",
       "img-src 'self' data: blob: https: https://files.iotivate.dev https://app.lemonsqueezy.com https://assets.lemonsqueezy.com https://github.com https://raw.githubusercontent.com https://user-images.githubusercontent.com https://camo.githubusercontent.com",
       "object-src https://files.iotivate.dev",
       "media-src 'self' https://files.iotivate.dev",
@@ -55,14 +55,6 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
-    ];
-  },
-  // Serve the static PowerNest client demo (public/powernest/index.html) at the
-  // clean path /powernest (and with a trailing slash). Not linked anywhere.
-  async rewrites() {
-    return [
-      { source: "/powernest", destination: "/powernest/index.html" },
-      { source: "/powernest/", destination: "/powernest/index.html" },
     ];
   },
 };
