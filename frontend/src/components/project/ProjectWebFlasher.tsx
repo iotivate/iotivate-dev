@@ -251,27 +251,24 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
     addLog("Disconnected");
   }, [addLog]);
 
-  // Reboot the board into the firmware we just wrote.
+  // Attempt to reboot the board into the firmware we just wrote.
   //
-  // This board (and most ESP32-S3 dev boards) talks over the chip's INTERNAL
-  // USB-Serial-JTAG, not an external USB-UART bridge. The classic RTS/DTR "hard
-  // reset" that esptool-js runs by default only works on the external bridge, so
-  // on native-USB boards the chip stays stuck in download mode after flashing
-  // (dark screen) until the user physically unplugs it. The USB-JTAG reset
-  // sequence — the same one esptool-js uses to ENTER the bootloader here — is the
-  // one that actually brings it back out, so we run it explicitly.
+  // This board talks over the chip's INTERNAL USB-Serial-JTAG, not an external
+  // USB-UART bridge. We try the USB-JTAG reset sequence (the same one esptool-js
+  // uses to ENTER the bootloader here), which reboots SOME native-USB boards. But
+  // many ESP32-S3 boards don't wire the USB control lines to EN/IO0, so no
+  // browser-issued reset can restart them — they need a physical power-cycle.
+  // We therefore always tell the user to unplug/replug (see the "done" banner):
+  // the reset is a best-effort nicety, never something we rely on or promise.
   const resetBoard = useCallback(async () => {
     if (!transportRef.current) return;
     try {
-      addLog("Resetting board to start the new firmware...");
+      addLog("Attempting to reset the board...");
       await new UsbJtagSerialReset(transportRef.current).reset();
-      addLog("✓ Board reset — it should boot the new firmware now.");
-    } catch (err) {
-      // The flash already succeeded; a failed reset is not fatal. Fall back to
-      // the manual power-cycle so the user isn't left thinking it bricked.
-      const msg = err instanceof Error ? err.message : "unknown error";
-      addLog(`⚠ Auto-reset didn't complete (${msg}). Unplug the board and plug it back in (or press RESET) to start the new firmware.`);
+    } catch {
+      // Non-fatal: the flash already succeeded and the user is told to power-cycle.
     }
+    addLog("Flash complete. Unplug the board and plug it back in (or press RESET) to start the new firmware.");
   }, [addLog]);
 
   const flash = useCallback(async () => {
@@ -432,6 +429,25 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
             Error
           </div>
           <p className="text-sm text-muted">{error}</p>
+        </div>
+      )}
+
+      {/* Done: flash succeeded — tell the user to power-cycle the board.
+          Many ESP32-S3 boards won't restart from a browser-issued reset, so this
+          step is required, not optional. Shown visibly (not just in the console). */}
+      {state === "done" && (
+        <div className="p-4 border border-green-500/30 bg-green-500/5 rounded-lg">
+          <div className="flex items-center gap-2 text-green-500 text-sm font-semibold mb-1">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Firmware flashed successfully
+          </div>
+          <p className="text-sm text-muted">
+            One last step: <strong className="text-foreground">unplug the board and plug it back in</strong> (or press the
+            RESET button) to start the new firmware. If the screen stays dark, that&apos;s just the board waiting for this
+            power-cycle — it isn&apos;t broken.
+          </p>
         </div>
       )}
 
