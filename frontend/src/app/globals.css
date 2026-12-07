@@ -175,3 +175,25 @@ body {
     animation: none;
   }
 }
+
+/* Rotating service phrase in the hero headline */
+@keyframes word-cycle-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4em);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.rotating-word-item {
+  animation: word-cycle-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotating-word-item {
+    animation: none;
+  }
+}
