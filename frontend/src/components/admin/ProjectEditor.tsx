@@ -345,6 +345,28 @@ export default function ProjectEditor({ initialData, projectId, isEdit = false }
     setForm({ ...form, build_guide: form.build_guide.filter((_, i) => i !== index) });
   }
 
+  // Support links management (label + url pairs, e.g. Ko-fi / Cults3D / video)
+  function addSupportLink() {
+    setForm({
+      ...form,
+      support: {
+        text: form.support?.text || "",
+        links: [...(form.support?.links || []), { label: "", url: "" }],
+      },
+    });
+  }
+
+  function updateSupportLink(index: number, field: "label" | "url", value: string) {
+    const links = [...(form.support?.links || [])];
+    links[index] = { ...links[index], [field]: value };
+    setForm({ ...form, support: { text: form.support?.text || "", links } });
+  }
+
+  function removeSupportLink(index: number) {
+    const links = (form.support?.links || []).filter((_, i) => i !== index);
+    setForm({ ...form, support: { text: form.support?.text || "", links } });
+  }
+
   function handleInsertImage(stepIndex: number) {
     const input = document.createElement("input");
     input.type = "file";
@@ -555,6 +577,43 @@ export default function ProjectEditor({ initialData, projectId, isEdit = false }
               placeholder="Need help with the build?"
               className="w-full px-4 py-2 bg-background border border-border rounded-lg"
             />
+          </div>
+
+          {/* Support Links (e.g. Buy me a coffee, Cults3D listing, Watch the build) */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium">Support Links</label>
+            {(form.support?.links || []).map((link, index) => (
+              <div key={index} className="flex gap-3 items-center">
+                <input
+                  type="text"
+                  value={link.label}
+                  onChange={(e) => updateSupportLink(index, "label", e.target.value)}
+                  placeholder="Label (e.g. Buy me a coffee)"
+                  className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm"
+                />
+                <input
+                  type="url"
+                  value={link.url}
+                  onChange={(e) => updateSupportLink(index, "url", e.target.value)}
+                  placeholder="https://ko-fi.com/you"
+                  className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeSupportLink(index)}
+                  className="text-red-400 hover:text-red-300 text-sm px-2"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={addSupportLink}
+              className="px-4 py-2 border border-dashed border-border rounded-lg hover:bg-surface transition-colors w-full text-sm"
+            >
+              + Add Link
+            </button>
           </div>
         </div>
       )}
