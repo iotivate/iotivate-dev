@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { ESPLoader, Transport, type LoaderOptions } from "esptool-js";
+import { ESPLoader, Transport, UsbJtagSerialReset, type LoaderOptions } from "esptool-js";
 import { md5 } from "js-md5";
 
 type FlashState = "idle" | "connecting" | "connected" | "downloading" | "flashing" | "done" | "error";
@@ -251,6 +251,29 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
     addLog("Disconnected");
   }, [addLog]);
 
+  // Reboot the board into the firmware we just wrote.
+  //
+  // This board (and most ESP32-S3 dev boards) talks over the chip's INTERNAL
+  // USB-Serial-JTAG, not an external USB-UART bridge. The classic RTS/DTR "hard
+  // reset" that esptool-js runs by default only works on the external bridge, so
+  // on native-USB boards the chip stays stuck in download mode after flashing
+  // (dark screen) until the user physically unplugs it. The USB-JTAG reset
+  // sequence — the same one esptool-js uses to ENTER the bootloader here — is the
+  // one that actually brings it back out, so we run it explicitly.
+  const resetBoard = useCallback(async () => {
+    if (!transportRef.current) return;
+    try {
+      addLog("Resetting board to start the new firmware...");
+      await new UsbJtagSerialReset(transportRef.current).reset();
+      addLog("✓ Board reset — it should boot the new firmware now.");
+    } catch (err) {
+      // The flash already succeeded; a failed reset is not fatal. Fall back to
+      // the manual power-cycle so the user isn't left thinking it bricked.
+      const msg = err instanceof Error ? err.message : "unknown error";
+      addLog(`⚠ Auto-reset didn't complete (${msg}). Unplug the board and plug it back in (or press RESET) to start the new firmware.`);
+    }
+  }, [addLog]);
+
   const flash = useCallback(async () => {
     if (!espLoaderRef.current || !firmware) {
       setError("Device not connected or firmware not ready");
@@ -312,9 +335,9 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
         },
       });
 
-      setState("done");
       addLog("✓ Firmware flashed successfully!");
-      addLog("You can now disconnect your device or reset it to run the new firmware.");
+      await resetBoard();
+      setState("done");
 
     } catch (err) {
       const message = err instanceof Error ? err.message : "Flash operation failed";
@@ -324,8 +347,7 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
         addLog("⚠ MD5 verification failed - this is common with ESP32 due to flash padding");
         addLog("Firmware was likely flashed successfully despite the MD5 error");
         addLog("✓ Flash operation completed (with MD5 verification warning)");
-        addLog("You can now disconnect your device or reset it to run the new firmware.");
-
+        await resetBoard();
         setState("done");
         // Don't treat MD5 mismatches as fatal errors for ESP32
         return;
@@ -335,7 +357,7 @@ export default function ProjectWebFlasher({ firmwareUrl }: ProjectWebFlasherProp
       setError(message);
       addLog(`Flash error: ${message}`);
     }
-  }, [firmware, addLog]);
+  }, [firmware, addLog, resetBoard]);
 
   const getStatusColor = () => {
     switch (state) {
