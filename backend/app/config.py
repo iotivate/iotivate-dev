@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     smtp_to_email: str = ""
     smtp_use_tls: bool = True
 
+    # Vehicle Intrusion Camera (VIC) demo — device + dashboard access keys.
+    # The device firmware sends `Authorization: Bearer <vic_device_key>` on
+    # writes; the demo dashboard page reads with `<vic_dashboard_key>`. Both
+    # blank disables the feature (endpoints return 503).
+    vic_device_key: str = ""
+    vic_dashboard_key: str = ""
+
     # Logging
     log_level: str = "INFO"
 
@@ -101,6 +108,14 @@ class Settings(BaseSettings):
     @property
     def r2_configured(self) -> bool:
         return bool(self.r2_account_id and self.r2_access_key_id and self.r2_secret_access_key)
+
+    @property
+    def vic_device_configured(self) -> bool:
+        return bool(self.vic_device_key)
+
+    @property
+    def vic_dashboard_configured(self) -> bool:
+        return bool(self.vic_dashboard_key)
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
