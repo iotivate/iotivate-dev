@@ -16,6 +16,7 @@ from app.models.printing import (
     ShippingZone,
     PrintOrder,
 )
+from app.models.vic import VicEvent, VicPhoto
 
 __all__ = [
     "Tool",
